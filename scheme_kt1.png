@@ -1,0 +1,29 @@
+flowchart TD
+    Start(["Начало"]) --> Init["Инициализация config: UCL = 62.90, X_norm = 5..18"]
+    Init --> Open["Открыть data.txt и log.txt"]
+    Open --> OpenOK{"Файлы открыты?"}
+    OpenOK -- "Нет" --> ErrOpen[/"Вывод ошибки и STATE_SYS_ERR"/] --> Stop(["Конец"])
+    OpenOK -- "Да" --> Counter["i = 0, error_flag = 0"]
+    Counter --> CondLoop{"i < 70?"}
+    CondLoop -- "Нет" --> CloseFiles["Закрыть файлы"]
+    CondLoop -- "Да" --> ReadX[/"status = read_double(file, &X)"/]
+    ReadX --> IsEOF{"status == READ_EOF?"}
+    IsEOF -- "Да" --> CloseFiles
+    IsEOF -- "Нет" --> IsBad{"status == READ_BAD_VALUE?"}
+    IsBad -- "Да" --> ErrData[/"Вывод ошибки и STATE_SYS_ERR; error_flag = 1"/] --> CloseFiles
+    IsBad -- "Нет" --> ValidX{"validate_x(X) == 1?<br/>(0 <= X <= 50 и не 5.0 <= X < 5.5)"}
+    ValidX -- "Нет" --> ErrVal[/"Вывод ошибки диапазона/ОДЗ и STATE_SYS_ERR; error_flag = 1"/] --> CloseFiles
+    ValidX -- "Да" --> Br1{"X < 5?"}
+    Br1 -- "Да" --> Calc1["Q = 3 * (X - 5) + 10"] --> StoreQ
+    Br1 -- "Нет" --> Br2{"X <= 18?"}
+    Br2 -- "Да" --> Calc2["Q = 2 * sqrt(X - 5.5) + 45"] --> StoreQ
+    Br2 -- "Нет" --> Calc3["Q = (X - 18)^2 / 2 + 55"] --> StoreQ
+    StoreQ["q_array[i] = Q"] --> Ctrl1{"Q > UCL?"}
+    Ctrl1 -- "Да" --> StAlarm["state = STATE_ALARM"] --> OutLine
+    Ctrl1 -- "Нет" --> Ctrl2{"X < x_norm_min или X > x_norm_max?"}
+    Ctrl2 -- "Да" --> StWarn["state = STATE_WARNING"] --> OutLine
+    Ctrl2 -- "Нет" --> StNorm["state = STATE_NORMAL"] --> OutLine
+    OutLine[/"Вывод замера в консоль и запись в log.txt; i = i + 1"/] --> CondLoop
+    CloseFiles --> CheckErr{"error_flag == 0 и i > 0?"}
+    CheckErr -- "Да" --> CallStat["Вызов compute_statistics(q_array, i, 31, 43)"] --> Stop
+    CheckErr -- "Нет" --> Stop
