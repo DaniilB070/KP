@@ -1,0 +1,13 @@
+flowchart TD
+    SStart(["Начало"]) --> SIn[/"Вход: q_array[], total_count, from = 31, to = 43"/]
+    SIn --> CheckCnt{"total_count < from?"}
+    CheckCnt -- "Да" --> NoData[/"Недостаточно данных для интервала Q[31..43]"/] --> SStop(["Конец"])
+    CheckCnt -- "Нет" --> CalcBounds["end = min(total_count, to)<br/>m = end - from + 1, sum = 0"]
+    CalcBounds --> CopyWin["Скопировать элементы Q[from..end] в window[0..m-1]"]
+    CopyWin --> SumCalc["Вычислить сумму sum элементов window[0..m-1]"]
+    SumCalc --> MeanCalc["average = sum / m"]
+    MeanCalc --> SortWin["Отсортировать window[0..m-1] по возрастанию"]
+    SortWin --> CheckOdd{"m % 2 == 1?"}
+    CheckOdd -- "Да" --> MedOdd["median = window[m / 2]"] --> SOut
+    CheckOdd -- "Нет" --> MedEven["median = (window[m / 2 - 1] + window[m / 2]) / 2"] --> SOut
+    SOut[/"Вернуть и вывести average и median"/] --> SStop
