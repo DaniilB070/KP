@@ -1,9 +1,13 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
 #include "kp.h"
 
+/**
+ * Назначение: Очищает остаток строки в буфере стандартного ввода до '\n' или EOF.
+ * Параметры: нет.
+ * Возвращает: ничего (void).
+ */
 void clear_input_buffer(void)
 {
     int ch;
@@ -11,6 +15,12 @@ void clear_input_buffer(void)
     }
 }
 
+/**
+ * Назначение: Сбрасывает конфигурацию системы к значениям по умолчанию.
+ * Параметры:
+ *   config - указатель на структуру конфигурации SystemConfig.
+ * Возвращает: ничего (void).
+ */
 void reset_config(SystemConfig* config)
 {
     if (config == NULL) {
@@ -24,6 +34,12 @@ void reset_config(SystemConfig* config)
     config->output_mode = OUT_BOTH;
 }
 
+/**
+ * Назначение: Считывает одно вещественное число из указанного потока.
+ * Параметры:
+ *   file - указатель на открытый поток FILE* (файл или stdin).
+ * Возвращает: структуру ReadResult со статусом чтения и значением числа.
+ */
 ReadResult read_double(FILE* file)
 {
     ReadResult result = { READ_BAD_VALUE, 0.0 };
@@ -47,6 +63,13 @@ ReadResult read_double(FILE* file)
     return result;
 }
 
+/**
+ * Назначение: Выводит приглашение, считывает вещественное число из stdin и очищает буфер.
+ * Параметры:
+ *   prompt - текст приглашения к вводу (может быть NULL).
+ *   out    - указатель для записи считанного числа.
+ * Возвращает: статус чтения ReadStatus (READ_OK, READ_EOF или READ_BAD_VALUE).
+ */
 ReadStatus read_double_prompt(const char* prompt, double* out)
 {
     ReadResult res;
@@ -68,6 +91,12 @@ ReadStatus read_double_prompt(const char* prompt, double* out)
     return res.status;
 }
 
+/**
+ * Назначение: Считывает целое число из stdin и очищает остаток буфера ввода.
+ * Параметры:
+ *   out - указатель для записи считанного целого числа.
+ * Возвращает: статус чтения ReadStatus (READ_OK, READ_EOF или READ_BAD_VALUE).
+ */
 ReadStatus read_int_from_stdin(int* out)
 {
     int res;
@@ -88,6 +117,12 @@ ReadStatus read_int_from_stdin(int* out)
     return READ_BAD_VALUE;
 }
 
+/**
+ * Назначение: Проверяет показание X на рабочий диапазон [0; 50] и ОДЗ корня (X >= 5.5 на [5; 18]).
+ * Параметры:
+ *   x - показание содержания воды (%).
+ * Возвращает: 1, если значение допустимо, иначе 0.
+ */
 int validate_x(double x)
 {
     if (x < X_MIN || x > X_MAX) {
@@ -99,6 +134,12 @@ int validate_x(double x)
     return 1;
 }
 
+/**
+ * Назначение: Вычисляет индикатор состояния процесса Q(X) по кусочной формуле варианта 55.
+ * Параметры:
+ *   x - проверенное значение содержания воды (%).
+ * Возвращает: рассчитанное значение Q(X).
+ */
 double calculate_q(double x)
 {
     if (x < 5.0) {
@@ -110,6 +151,14 @@ double calculate_q(double x)
     return (x - 18.0) * (x - 18.0) / 2.0 + 55.0;
 }
 
+/**
+ * Назначение: Определяет состояние технологического процесса по Q, X и порогам конфигурации.
+ * Параметры:
+ *   x      - показание датчика (%).
+ *   q_val  - рассчитанный показатель Q(X).
+ *   config - указатель на текущую конфигурацию SystemConfig.
+ * Возвращает: код состояния ProcessState.
+ */
 ProcessState get_state_code(double x, double q_val, const SystemConfig* config)
 {
     if (config == NULL) {
@@ -124,6 +173,12 @@ ProcessState get_state_code(double x, double q_val, const SystemConfig* config)
     return STATE_NORMAL;
 }
 
+/**
+ * Назначение: Возвращает текстовое описание состояния технологического процесса.
+ * Параметры:
+ *   state - код состояния ProcessState.
+ * Возвращает: указатель на константную строку с названием состояния.
+ */
 const char* get_state_name(ProcessState state)
 {
     switch (state) {
@@ -135,6 +190,12 @@ const char* get_state_name(ProcessState state)
     }
 }
 
+/**
+ * Назначение: Возвращает текстовое название текущего этапа работы программы.
+ * Параметры:
+ *   state - код этапа ProgramState.
+ * Возвращает: указатель на константную строку с названием этапа.
+ */
 const char* get_program_state_name(ProgramState state)
 {
     switch (state) {
@@ -145,6 +206,12 @@ const char* get_program_state_name(ProgramState state)
     }
 }
 
+/**
+ * Назначение: Возвращает текстовое описание выбранного режима вывода результатов.
+ * Параметры:
+ *   mode - режим вывода OutputMode.
+ * Возвращает: указатель на константную строку с названием режима.
+ */
 const char* get_output_mode_name(OutputMode mode)
 {
     switch (mode) {
@@ -155,30 +222,41 @@ const char* get_output_mode_name(OutputMode mode)
     }
 }
 
-void write_log_line(FILE* stream, int index, double x, double q_val, ProcessState state)
-{
-    if (stream == NULL) {
-        return;
-    }
-    fprintf(stream, "[Замер %2d] X=%.2f -> Q=%.2f | Статус: %s\n",
-        index, x, q_val, get_state_name(state));
-}
-
+/**
+ * Назначение: Форматирует строку замера и выводит её в консоль и/или файл лога.
+ * Параметры:
+ *   log_file - указатель на открытый файл лога (может быть NULL).
+ *   mode     - режим вывода OutputMode.
+ *   index    - порядковый номер замера.
+ *   x        - показание датчика (%).
+ *   q_val    - рассчитанное значение Q.
+ *   state    - код состояния ProcessState.
+ * Возвращает: ничего (void).
+ */
 void print_measurement(FILE* log_file, OutputMode mode, int index, double x, double q_val, ProcessState state)
 {
+    const char* state_str = get_state_name(state);
+
     if (mode == OUT_CONSOLE || mode == OUT_BOTH) {
-        write_log_line(stdout, index, x, q_val, state);
+        fprintf(stdout, "[Замер %2d] X=%.2f -> Q=%.2f | Статус: %s\n",
+            index, x, q_val, state_str);
     }
     if ((mode == OUT_LOG || mode == OUT_BOTH) && log_file != NULL) {
-        write_log_line(log_file, index, x, q_val, state);
+        fprintf(log_file, "[Замер %2d] X=%.2f -> Q=%.2f | Статус: %s\n",
+            index, x, q_val, state_str);
     }
 }
 
-void show_main_menu(const SystemConfig* config, ProgramState prog_state, int q_count)
+/**
+ * Назначение: Вспомогательная функция для вывода общих полей состояния и настроек системы.
+ * Параметры:
+ *   config     - указатель на текущую конфигурацию SystemConfig.
+ *   prog_state - текущий этап работы программы ProgramState.
+ *   q_count    - количество накопленных значений в буфере Q[].
+ * Возвращает: ничего (void).
+ */
+static void print_status_fields(const SystemConfig* config, ProgramState prog_state, int q_count)
 {
-    printf("\n==========================================================\n");
-    printf("     ПУЛЬТ УПРАВЛЕНИЯ МОНИТОРИНГОМ РЕАКТОРА (ВАРИАНТ 55)\n");
-    printf("==========================================================\n");
     printf("Состояние программы : %s\n", get_program_state_name(prog_state));
     printf("Входной файл        : %s\n", config->data_filename);
     printf("Файл лога           : %s\n", config->log_filename);
@@ -187,6 +265,22 @@ void show_main_menu(const SystemConfig* config, ProgramState prog_state, int q_c
     printf("Штатный режим X     : %.1f .. %.1f %%\n",
         config->x_norm_min, config->x_norm_max);
     printf("Накоплено Q[]       : %d\n", q_count);
+}
+
+/**
+ * Назначение: Отображает панель текущих параметров и главное меню пульта управления.
+ * Параметры:
+ *   config     - указатель на текущую конфигурацию SystemConfig.
+ *   prog_state - текущий этап работы программы ProgramState.
+ *   q_count    - количество накопленных значений в буфере Q[].
+ * Возвращает: ничего (void).
+ */
+void show_main_menu(const SystemConfig* config, ProgramState prog_state, int q_count)
+{
+    printf("\n==========================================================\n");
+    printf("     ПУЛЬТ УПРАВЛЕНИЯ МОНИТОРИНГОМ РЕАКТОРА (ВАРИАНТ 55)\n");
+    printf("==========================================================\n");
+    print_status_fields(config, prog_state, q_count);
     printf("==========================================================\n");
     printf("1. Запустить мониторинг из файла (%s)\n", config->data_filename);
     printf("2. Потоковый мониторинг из stdin (ввод до EOF)\n");
@@ -198,20 +292,27 @@ void show_main_menu(const SystemConfig* config, ProgramState prog_state, int q_c
     printf("Ваш выбор: ");
 }
 
+/**
+ * Назначение: Выводит подробную сводку текущего состояния программы и интервала варианта.
+ * Параметры:
+ *   config     - указатель на текущую конфигурацию SystemConfig.
+ *   prog_state - текущий этап работы программы ProgramState.
+ *   q_count    - количество накопленных значений в буфере Q[].
+ * Возвращает: ничего (void).
+ */
 void show_program_status(const SystemConfig* config, ProgramState prog_state, int q_count)
 {
     printf("\n--- СОСТОЯНИЕ ПРОГРАММЫ ---\n");
-    printf("Текущее состояние : %s\n", get_program_state_name(prog_state));
-    printf("Входной файл      : %s\n", config->data_filename);
-    printf("Файл лога         : %s\n", config->log_filename);
-    printf("Режим вывода      : %s\n", get_output_mode_name(config->output_mode));
-    printf("Порог UCL         : %.2f\n", config->ucl);
-    printf("Штатный режим X   : %.1f .. %.1f %%\n",
-        config->x_norm_min, config->x_norm_max);
-    printf("Накоплено Q[]     : %d\n", q_count);
-    printf("Интервал варианта : Q[%d..%d]\n", STAT_FROM, STAT_TO);
+    print_status_fields(config, prog_state, q_count);
+    printf("Интервал варианта   : Q[%d..%d]\n", STAT_FROM, STAT_TO);
 }
 
+/**
+ * Назначение: Запускает подменю настройки порогов (с валидацией), файлов, режима вывода и сброса.
+ * Параметры:
+ *   config - указатель на изменяемую структуру конфигурации SystemConfig.
+ * Возвращает: ничего (void).
+ */
 void configure_settings(SystemConfig* config)
 {
     while (1) {
@@ -319,6 +420,12 @@ void configure_settings(SystemConfig* config)
     }
 }
 
+/**
+ * Назначение: Выполняет интерактивную проверку отдельных значений X с клавиатуры до ввода -1.
+ * Параметры:
+ *   config - указатель на текущую конфигурацию SystemConfig.
+ * Возвращает: ничего (void).
+ */
 void run_manual_check(const SystemConfig* config)
 {
     printf("\n--- ПРОВЕРКА ОДНОГО ЗНАЧЕНИЯ ---\n");
@@ -351,6 +458,14 @@ void run_manual_check(const SystemConfig* config)
     }
 }
 
+/**
+ * Назначение: Выполняет потоковый мониторинг до EOF, ведёт журнал и накапливает значения Q[].
+ * Параметры:
+ *   input  - указатель на открытый входной поток (файл или stdin).
+ *   config - указатель на текущую конфигурацию SystemConfig.
+ *   q_buf  - указатель на динамический буфер QBuffer для сохранения Q[].
+ * Возвращает: количество обработанных замеров при успехе или -1 при ошибке/пустом потоке.
+ */
 int run_monitoring(FILE* input, const SystemConfig* config, QBuffer* q_buf)
 {
     FILE* log_file = NULL;
@@ -446,6 +561,13 @@ int run_monitoring(FILE* input, const SystemConfig* config, QBuffer* q_buf)
     return i;
 }
 
+/**
+ * Назначение: Открывает входной файл из конфигурации (или stdin при "-") и запускает мониторинг.
+ * Параметры:
+ *   config - указатель на текущую конфигурацию SystemConfig.
+ *   q_buf  - указатель на динамический буфер QBuffer.
+ * Возвращает: количество обработанных замеров при успехе или -1 при ошибке.
+ */
 int run_monitoring_from_file(const SystemConfig* config, QBuffer* q_buf)
 {
     FILE* file = NULL;
@@ -471,6 +593,12 @@ int run_monitoring_from_file(const SystemConfig* config, QBuffer* q_buf)
     return processed;
 }
 
+/**
+ * Назначение: Запускает подменю статистического анализа накопленных значений Q[].
+ * Параметры:
+ *   q_buf - указатель на буфер QBuffer с накопленными значениями Q[].
+ * Возвращает: ничего (void).
+ */
 void run_statistics_menu(const QBuffer* q_buf)
 {
     int sub = 0;
