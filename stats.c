@@ -3,6 +3,13 @@
 #include <string.h>
 #include "stats.h"
 
+/**
+ * Назначение: Функция сравнения двух чисел double для стандартной сортировки qsort().
+ * Параметры:
+ *   a - указатель на первый сравниваемый элемент.
+ *   b - указатель на второй сравниваемый элемент.
+ * Возвращает: -1, если *a < *b; 1, если *a > *b; 0, если элементы равны.
+ */
 static int compare_doubles(const void* a, const void* b)
 {
     double da = *(const double*)a;
@@ -17,6 +24,12 @@ static int compare_doubles(const void* a, const void* b)
     return 0;
 }
 
+/**
+ * Назначение: Освобождает динамическую память буфера QBuffer и обнуляет его поля.
+ * Параметры:
+ *   buf - указатель на структуру буфера QBuffer.
+ * Возвращает: ничего (void).
+ */
 void free_q_buffer(QBuffer* buf)
 {
     if (buf == NULL) {
@@ -28,6 +41,13 @@ void free_q_buffer(QBuffer* buf)
     buf->capacity = 0;
 }
 
+/**
+ * Назначение: Добавляет значение Q в конец динамического буфера с авторасширением через realloc().
+ * Параметры:
+ *   buf   - указатель на структуру буфера QBuffer.
+ *   value - добавляемое значение показателя Q.
+ * Возвращает: 1 при успешном добавлении, 0 при ошибке выделения памяти или NULL.
+ */
 int append_q_value(QBuffer* buf, double value)
 {
     if (buf == NULL) {
@@ -49,6 +69,14 @@ int append_q_value(QBuffer* buf, double value)
     return 1;
 }
 
+/**
+ * Назначение: Вычисляет среднее арифметическое элементов переданного массива.
+ * Параметры:
+ *   data     - указатель на массив вещественных чисел.
+ *   count    - количество элементов в массиве.
+ *   out_mean - указатель для записи вычисленного среднего значения.
+ * Возвращает: 1 при успешном расчёте, 0 при пустом наборе или NULL.
+ */
 int calculate_mean(const double* data, int count, double* out_mean)
 {
     double sum = 0.0;
@@ -66,6 +94,14 @@ int calculate_mean(const double* data, int count, double* out_mean)
     return 1;
 }
 
+/**
+ * Назначение: Вычисляет медиану массива через сортировку его временной копии функцией qsort().
+ * Параметры:
+ *   data       - указатель на массив вещественных чисел (исходный массив не изменяется).
+ *   count      - количество элементов в массиве.
+ *   out_median - указатель для записи вычисленной медианы.
+ * Возвращает: 1 при успешном расчёте, 0 при ошибке выделения памяти, пустом наборе или NULL.
+ */
 int calculate_median(const double* data, int count, double* out_median)
 {
     double* copy = NULL;
@@ -98,6 +134,15 @@ int calculate_median(const double* data, int count, double* out_median)
     return 1;
 }
 
+/**
+ * Назначение: Выделяет срез Q[from..to] и вычисляет его среднее арифметическое и медиану.
+ * Параметры:
+ *   q_values    - указатель на массив накопленных значений Q[].
+ *   total_count - общее количество элементов в массиве.
+ *   from        - начальный номер замера (нумерация с 1).
+ *   to          - конечный номер замера (включительно).
+ * Возвращает: структуру Statistics с результатами анализа и флагом готовности is_ready.
+ */
 Statistics compute_statistics(const double* q_values, int total_count, int from, int to)
 {
     Statistics s = { 0.0, 0.0, 0, from, to, 0 };
@@ -125,6 +170,12 @@ Statistics compute_statistics(const double* q_values, int total_count, int from,
     return s;
 }
 
+/**
+ * Назначение: Выводит в консоль результаты статистического анализа или сообщение о нехватке данных.
+ * Параметры:
+ *   stats - указатель на структуру Statistics.
+ * Возвращает: ничего (void).
+ */
 void print_statistics(const Statistics* stats)
 {
     if (stats == NULL) {
